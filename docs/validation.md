@@ -1,17 +1,67 @@
 ---
 outline: deep
 title: Validation
-description: Validate request bodies, query strings and file uploads with form requests — chainable field rules, custom messages, async and database rules, after() hooks, 422 error responses, and testing.
+description: Validate input anywhere with form requests — chainable field rules, custom messages, async and database rules, after() hooks, HTTP/FastAPI integration, 422 error responses, and testing.
 keywords: validation, form request, fastapi validation, validation rules, custom validation rule, unique rule, exists rule, file upload, multipart, csrf, 422, validated, fastapi startkit
 ---
 
 # Validation
 
-Pydantic checks that the data your API receives has the right types. Most apps need more than that: a title has to be present, a password needs at least 8 characters, an email can't already be taken. You declare a `FormRequest` with rules on its fields, take it as a `Validated[...]` parameter in your endpoint, and the framework validates the request before your code runs. Rules can be async, so a rule that queries the database is written the same way as one that checks a string's length.
+Pydantic checks that your data has the right types. Most apps need more than that: a title has to be present, a password needs at least 8 characters, an email can't already be taken. You declare a `FormRequest` with chainable rules on its fields and validate any input with `await Model.validate_input(data)` — in queues, background tasks, scripts, console commands, MCP tools, or HTTP endpoints. Rules can be async, so a rule that queries the database is written the same way as one that checks a string's length.
 
-## Installation
+## Core Validation
 
-Validation ships with the core package. To use `Validated` in endpoints, install the `fastapi` extra and register `FastAPIProvider`:
+Validation ships with the core `fastapi-startkit` package — no extras or providers required. `FormRequest`, `Field`, `Email`, the built-in rules, `MessageBag`, `Validator`, and `ValidationException` all work anywhere in your application: queue jobs, background tasks, scripts, console commands, MCP tools, and tests.
+
+The [`unique` and `exists`](#database-rules) rules query the database and require the `database` extra (`fastapi-startkit[database]`) with a configured connection; see [Database](/docs/database/).
+
+### Defining a Form Request
+
+A form request is a Pydantic model that extends `FormRequest`. You attach rules to a field by annotating it with a `Field()` and chaining rule methods:
+
+```python
+# app/requests/store_post.py
+from typing import Annotated
+
+from fastapi_startkit.validation import Field, FormRequest
+
+
+class StorePost(FormRequest):
+    title: Annotated[str, Field().required().string().max(255)]
+    body: Annotated[str, Field().required().min(10)]
+    status: Annotated[str, Field().in_(["draft", "published"])] = "draft"
+```
+
+`Field` here is `fastapi_startkit.validation.Field`, not Pydantic's `Field`. If you need both in one file, import Pydantic's under another name, such as `from pydantic import Field as PydanticField`.
+
+### Validating Input
+
+Call `await Model.validate_input(data)` anywhere you need to validate a dictionary or model instance. It runs the full validation pipeline — hooks, Pydantic type coercion, and field rules — and returns a validated model instance, or raises `ValidationException` (or `AuthorizationException`):
+
+```python
+from fastapi_startkit.validation import ValidationException
+
+from app.requests.store_post import StorePost
+
+post = await StorePost.validate_input({"title": "Hello", "body": "A long enough body"})
+post.status  # "draft"
+
+try:
+    await StorePost.validate_input({"title": "Hello"})
+except ValidationException as error:
+    error.errors              # {"body": ["The body field is required."]}
+    error.bag.first("body")   # "The body field is required."
+```
+
+The signature is `validate_input(data, context=None, request=None)`. `context` becomes `validator.context` (handy for passing extra identifiers such as a record ID to hooks or `unique(ignore=...)`), and `request` becomes `validator.request`. A hook that depends on the request, like `StoreComment.authorize` below, sees `None` outside an HTTP request and decides accordingly.
+
+An MCP tool whose `schema()` returns a `FormRequest` is validated this way on every call, after the tool's own `authorize()`. Its `handle()` receives JSON values for the fields the caller sent, and a failure is answered as a JSON-RPC error with the field messages in `data`; see [Validating input with a FormRequest](/docs/ai/mcp#validating-input-with-a-formrequest).
+
+## HTTP Validation
+
+FastAPI is one integration on top of core validation. `Validated[Model]` is a FastAPI `Depends` adapter that reads the request body, query string, file uploads, and typed path parameters, then calls `Model.validate_input(...)` before your route handler runs.
+
+To use `Validated[...]`, install the `fastapi` extra and register `FastAPIProvider`:
 
 ```bash
 uv add "fastapi-startkit[fastapi]"
@@ -31,28 +81,7 @@ app = Application(
 )
 ```
 
-`FastAPIProvider` registers the handler that turns validation failures into [422 responses](#error-responses). Without it, a failed validation surfaces as an unhandled exception. The [`unique` and `exists`](#database-rules) rules also need a configured database connection; see [Database](/docs/database/).
-
-## Quickstart
-
-### Defining the Form Request
-
-A form request is a Pydantic model that extends `FormRequest`. You attach rules to a field by annotating it with a `Field()` and chaining rule methods:
-
-```python
-# app/http/requests/store_post.py
-from typing import Annotated
-
-from fastapi_startkit.validation import Field, FormRequest
-
-
-class StorePost(FormRequest):
-    title: Annotated[str, Field().required().string().max(255)]
-    body: Annotated[str, Field().required().min(10)]
-    status: Annotated[str, Field().in_(["draft", "published"])] = "draft"
-```
-
-`Field` here is `fastapi_startkit.validation.Field`, not Pydantic's `Field`. If you need both in one file, import Pydantic's under another name, such as `from pydantic import Field as PydanticField`.
+`FastAPIProvider` registers the exception handler that turns `ValidationException` into a [422 JSON response or 303 redirect](#error-responses). Without `FastAPIProvider`, a failed validation surfaces as an unhandled 500 error.
 
 ### Using It in a Route
 
@@ -62,7 +91,7 @@ Add a parameter typed as `Validated[StorePost]`. By the time your endpoint runs,
 # routes/api.py
 from fastapi_startkit.validation import Validated
 
-from app.http.requests.store_post import StorePost
+from app.requests.store_post import StorePost
 
 
 @app.fastapi.post("/posts")
@@ -569,7 +598,7 @@ Each hook receives a `Validator`:
 |---|---|
 | `validator.data` | The input. In `authorize` it's empty, in `prepare_for_validation` it holds the raw input, and in `after` it holds the path parameters, model defaults and raw input, overlaid with the values coerced to their field types. |
 | `validator.context` | The route's path parameters, converted to their declared types (`{"post_id": 1}`). Empty outside a request unless you pass a context. |
-| `validator.request` | The Starlette `Request`, or `None` when you call [`validate_input`](#validating-outside-a-request) without one. |
+| `validator.request` | The Starlette `Request`, or `None` when you call [`validate_input`](#validating-input) without one. |
 | `validator.errors` | The [`MessageBag`](#working-with-error-messages) of errors so far. |
 | `validator.merge(values)` | Updates `validator.data` and returns the validator. |
 | `validator.fails()` | `True` if any error has been recorded. |
@@ -697,27 +726,6 @@ In the OpenAPI schema the route is still documented with a JSON request body.
 
 A route whose form request has a file field accepts a body that any website can send through a `<form>` without a CORS preflight. The [JSON-only protection](#json-only-bodies) doesn't cover it. Browsers only upload files through multipart forms, so this can't be avoided, but it's limited to the routes that take files. Protect them with CSRF tokens, or rely on a session cookie set with `SameSite=Lax` or `SameSite=Strict`, so a cross-site form doesn't carry the user's session.
 
-## Validating Outside a Request
-
-`validate_input` runs the same steps without a route, which is handy in commands, jobs and tests. It returns the model, or raises `ValidationException` (or `AuthorizationException`):
-
-```python
-from fastapi_startkit.validation import ValidationException
-
-post = await StorePost.validate_input({"title": "Hello", "body": "A long enough body"})
-post.status  # "draft"
-
-try:
-    await StorePost.validate_input({"title": "Hello"})
-except ValidationException as error:
-    error.errors              # {"body": ["The body field is required."]}
-    error.bag.first("body")   # "The body field is required."
-```
-
-The signature is `validate_input(data, context=None, request=None)`. `context` becomes `validator.context`, and `request` becomes `validator.request`. A hook that depends on the request, like `StoreComment.authorize` above, sees `None` here and decides accordingly.
-
-An MCP tool whose `schema()` returns a form request is validated this way on every call, after the tool's own `authorize()`. Its `handle()` receives JSON values for the fields the caller sent, and a failure is answered as a JSON-RPC error with the field messages in `data`; see [Validating input with a FormRequest](/docs/ai/mcp#validating-input-with-a-formrequest).
-
 ## Error Responses
 
 When validation fails, a `ValidationException` is raised and `FastAPIProvider`'s handler builds the response. It picks the response from the request headers:
@@ -842,14 +850,14 @@ class TestStorePost(HttpTestCase):
 
 ### Testing Form Requests
 
-To test a form request's rules without a route, call [`validate_input`](#validating-outside-a-request):
+To test a form request's rules directly, call [`validate_input`](#validating-input):
 
 ```python
 import pytest
 
 from fastapi_startkit.validation import ValidationException
 
-from app.http.requests.store_post import StorePost
+from app.requests.store_post import StorePost
 
 
 async def test_body_needs_ten_characters():
