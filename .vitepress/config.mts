@@ -159,6 +159,7 @@ export default defineConfig({
                 {
                     text: 'Guide',
                     items: [
+                        { text: 'Introduction', link: '/docs/introduction' },
                         { text: 'Getting Started', link: '/docs/getting-started' },
                         { text: 'Configuration', link: '/docs/configuration' },
                         { text: 'FastAPI', link: '/docs/fastapi' },
