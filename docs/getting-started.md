@@ -15,31 +15,19 @@ jsonLd:
 
 # Getting Started
 
-FastAPI Startkit is an application framework for Python. It gives a FastAPI project the pieces FastAPI leaves to you: [configuration](/docs/configuration) and environment files, [logging](/docs/logging), an async [database ORM](/docs/database/) with migrations, [console commands](/docs/console), [storage](/docs/storage), [queues](/docs/queues), [cache](/docs/cache) and [Redis](/docs/redis).
-
-Each feature is a provider that you register with the application, so you only install what you use. You don't have to serve HTTP at all: a CLI tool, a cron script or a background worker can use the same providers.
+New to FastAPI Startkit? Read the [Introduction](/docs/introduction) first.
 
 ## Creating a Project
 
-The `fastapi-startkit init` installer creates a ready-to-run project. Run one command in a terminal:
+The `fastapi-startkit init` installer creates a ready-to-run project. Run it with `uvx`:
 
-::: code-group
-
-```bash [macOS / Linux]
-/bin/bash -c "$(curl -fsSL https://fastapi-startkit.github.io/install.sh)"
-```
-
-```powershell [Windows]
-powershell -ExecutionPolicy ByPass -c "irm https://fastapi-startkit.github.io/install.ps1 | iex"
-```
-
-```bash [Existing uv]
+```bash
 uvx fastapi-startkit@latest init
 ```
 
-:::
+Don't have uv? Install it first: [https://docs.astral.sh/uv/](https://docs.astral.sh/uv/).
 
-The script installs [uv](https://docs.astral.sh/uv/) if you don't have it, then runs the latest installer with `uv tool run`. The installer asks a few questions. Press Enter to accept the default:
+The installer asks a few questions. Press Enter to accept the default:
 
 | Question | Choices | Default |
 |---|---|---|
@@ -69,21 +57,9 @@ Open http://127.0.0.1:8000 for the home page and http://127.0.0.1:8000/health fo
 
 To skip the questions, pass the directory and options after the command:
 
-::: code-group
-
-```bash [macOS / Linux]
-curl -fsSL https://fastapi-startkit.github.io/install.sh | bash -s -- my-app --database=postgres
-```
-
-```powershell [Windows]
-& ([scriptblock]::Create((irm https://fastapi-startkit.github.io/install.ps1))) my-app --database=postgres
-```
-
-```bash [Existing uv]
+```bash
 uvx fastapi-startkit@latest init my-app --database=postgres
 ```
-
-:::
 
 | Option | Values |
 |---|---|
@@ -96,7 +72,7 @@ uvx fastapi-startkit@latest init my-app --database=postgres
 
 Pass `.` as the directory to create the project in the current empty directory, for example `uvx fastapi-startkit init . -n`. Run `uvx fastapi-startkit init --help` for the full reference.
 
-The install scripts use the latest release. To pin one, set `FASTAPI_STARTKIT_VERSION`, for example `FASTAPI_STARTKIT_VERSION=0.78.0` on macOS and Linux or `$env:FASTAPI_STARTKIT_VERSION = "0.78.0"` in PowerShell.
+To pin a specific release, replace `@latest` with the version number, for example `uvx fastapi-startkit@0.78.0 init`.
 
 ## Registering Providers
 
