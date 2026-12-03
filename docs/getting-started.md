@@ -15,9 +15,27 @@ jsonLd:
 
 # Getting Started
 
-FastAPI Startkit is an application framework for Python. It gives a FastAPI project the pieces FastAPI leaves to you: [configuration](/docs/configuration) and environment files, [logging](/docs/logging), an async [database ORM](/docs/database/) with migrations, [console commands](/docs/console), [storage](/docs/storage), [queues](/docs/queues), [cache](/docs/cache) and [Redis](/docs/redis).
+## Introduction
 
-Each feature is a provider that you register with the application, so you only install what you use. You don't have to serve HTTP at all: a CLI tool, a cron script or a background worker can use the same providers.
+FastAPI Startkit is an application framework for Python. It gives your project the structure and tooling around your business logic: [configuration](/docs/configuration), [logging](/docs/logging), an async [database ORM](/docs/database/) with migrations, [validation](/docs/validation), [console commands](/docs/console), [storage](/docs/storage), [queues](/docs/queues), [cache](/docs/cache), [Redis](/docs/redis), and [AI agents](/docs/ai/agent).
+
+### Why We Built It
+
+FastAPI Startkit started out of repetition. We were building a growing number of Python microservices, and every new service began the same way: copying and pasting environment config, service providers, database setup, logging channels, and CLI commands from the last one. Whenever we fixed a subtle bug or improved a convention, we had to port it across repositories by hand.
+
+Eventually we pulled those shared pieces into a single package so every new service could start from the same foundation.
+
+### Python and Laravel
+
+In the AI era, Python has the richest ecosystem for AI and data-heavy work. Libraries like pandas, ML toolkits, LLM SDKs, and model experimentation tools all live here first, so building services in Python keeps your application code next to the data and models it depends on.
+
+What we missed in Python was the structure and developer experience Laravel gives you in PHP. FastAPI handles HTTP routing and serialization well, but it intentionally leaves application architecture up to you. We brought over the patterns we liked working with: a service container, service providers, facades, typed [configuration](/docs/configuration), an `artisan` [console](/docs/console), an async [ORM](/docs/database/), and [validation](/docs/validation).
+
+### Provider-Driven Core
+
+The core of the framework is an `Application` container and a list of providers. Each feature lives behind its own provider, so you only install and boot what the project needs.
+
+Despite the name, FastAPI is one provider among many, not a requirement. Leave `FastAPIProvider` out and FastAPI is never loaded. You can use the same application layout, container, and providers for HTTP APIs, [queue workers and background jobs](/docs/queues), one-off scripts, [console commands](/docs/console), [AI agents](/docs/ai/agent), or [MCP tools](/docs/ai/mcp).
 
 ## Creating a Project
 
