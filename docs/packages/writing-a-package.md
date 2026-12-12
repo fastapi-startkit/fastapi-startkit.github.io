@@ -49,22 +49,35 @@ Export the names users import from the package root:
 
 ```python
 # src/startkit_webhooks/__init__.py
-from .config import WebhookConfig
+from .config import WebhookConfig, WebhookSettings
 from .manager import WebhookManager
 from .provider import WebhookProvider
 
-__all__ = ["WebhookConfig", "WebhookManager", "WebhookProvider"]
+__all__ = ["WebhookConfig", "WebhookSettings", "WebhookManager", "WebhookProvider"]
 ```
 
 ## Defining Configuration
 
-Define the package's settings as a dataclass and read each value with `env()`. The config can be any dataclass; it does not need a framework base class:
+Describe the settings your package reads as a `runtime_checkable` Protocol, and ship a dataclass that supplies the defaults with `env()`. Applications can then use your dataclass, their own dataclass, or any object with the same attributes. None of them needs a framework base class:
 
 ```python
 # src/startkit_webhooks/config.py
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 from fastapi_startkit.environment import env
+
+
+@runtime_checkable
+class WebhookSettings(Protocol):
+    @property
+    def secret(self) -> str: ...
+
+    @property
+    def timeout(self) -> int: ...
+
+    @property
+    def retries(self) -> int: ...
 
 
 @dataclass
@@ -74,7 +87,7 @@ class WebhookConfig:
     retries: int = env("WEBHOOK_RETRIES", 3)
 ```
 
-`env()` casts the environment value to the type of the default. See [Configuration](/docs/configuration).
+Declare the members as read-only properties so a dataclass field of the same type satisfies the Protocol. `env()` casts the environment value to the type of the default. See [Configuration](/docs/configuration).
 
 ### Publishing the Config File
 
@@ -109,9 +122,10 @@ A provider extends `fastapi_startkit.support.Provider`. `register()` binds servi
 from pathlib import Path
 
 from fastapi_startkit.support import Provider
+from fastapi_startkit.support.config import ensure_config
 
 from .commands import WebhookSendCommand
-from .config import WebhookConfig
+from .config import WebhookConfig, WebhookSettings
 from .manager import WebhookManager
 
 
@@ -123,8 +137,10 @@ class WebhookProvider(Provider):
         self.merge_config_from(config, self.provider_key)
 
         source = self.config or WebhookConfig()
+        settings = ensure_config("WebhookProvider", source, WebhookSettings)
+
         self.app.bind(WebhookConfig, source)
-        self.app.bind("webhooks", WebhookManager(WebhookConfig(**config)))
+        self.app.bind("webhooks", WebhookManager(settings))
 
     def boot(self) -> None:
         stubs = Path(__file__).resolve().parent / "stubs"
@@ -133,6 +149,7 @@ class WebhookProvider(Provider):
 ```
 
 - `provider_key` names the provider's config entry. If you leave it out, the framework derives it from the class name.
+- `ensure_config()` returns the user's config typed as `WebhookSettings`, and raises a `TypeError` that lists the missing attributes when it doesn't conform.
 - `resolve_config(WebhookConfig)` merges the defaults with the config object the application passed to the provider. The user's values win.
 - `merge_config_from(config, key)` stores the merged values under `webhooks`, so `Config.get("webhooks.timeout")` works.
 - `self.app.bind(...)` registers the service under a key. Users resolve it with `app.make("webhooks")`.
