@@ -221,6 +221,7 @@ export default defineConfig({
                     items: [
                         { text: 'Authentication', link: '/docs/packages/authentication' },
                         { text: 'Socialite', link: '/docs/packages/socialite' },
+                        { text: 'Writing a Package', link: '/docs/packages/writing-a-package' },
                     ]
                 },
                 {
