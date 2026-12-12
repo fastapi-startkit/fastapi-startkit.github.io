@@ -105,8 +105,6 @@ A provider extends `fastapi_startkit.support.Provider`. `register()` binds servi
 from pathlib import Path
 
 from fastapi_startkit.support import Provider
-from fastapi_startkit.support.config import ensure_config
-from fastapi_startkit.support.dataclass import Dataclass
 
 from .commands import WebhookSendCommand
 from .config import WebhookSettings
@@ -116,12 +114,11 @@ from .manager import WebhookManager
 class WebhookProvider(Provider):
     provider_key = "webhooks"
 
-    def register(self) -> None:
-        settings = ensure_config("WebhookProvider", self.config, WebhookSettings)
-        self.merge_config_from(Dataclass.to_dict(settings), self.provider_key)
+    def settings(self) -> WebhookSettings:
+        return self.ensure_config(WebhookSettings, self.config)
 
-        self.app.bind(WebhookSettings, settings)
-        self.app.bind("webhooks", WebhookManager(settings))
+    def register(self) -> None:
+        self.app.bind("webhooks", WebhookManager(self.settings()))
 
     def boot(self) -> None:
         stubs = Path(__file__).resolve().parent / "stubs"
@@ -130,8 +127,8 @@ class WebhookProvider(Provider):
 ```
 
 - `provider_key` names the provider's config entry. If you leave it out, the framework derives it from the class name.
-- `ensure_config()` returns the config the application passed to the provider, typed as `WebhookSettings`. It raises a `TypeError` that lists the missing attributes when the config doesn't conform or none was passed.
-- `merge_config_from(values, key)` stores the values under `webhooks`, so `Config.get("webhooks.timeout")` works.
+- `ensure_config()` checks the config the application passed to the provider against `WebhookSettings`, then merges it into the config tree and binds it in the container. It raises a `TypeError` that lists the missing attributes when the config doesn't conform or none was passed.
+- `Config.get("webhooks.timeout")` reads a value from the config tree.
 - `self.app.bind(...)` registers the service under a key. Users resolve it with `app.make("webhooks")`.
 
 Users register the provider paired with their config class:
