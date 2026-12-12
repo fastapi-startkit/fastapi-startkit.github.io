@@ -115,7 +115,7 @@ class WebhookProvider(Provider):
     provider_key = "webhooks"
 
     def settings(self) -> WebhookSettings:
-        return self.ensure_config(WebhookSettings, self.config)
+        return self.validate_config(WebhookSettings, self.config)
 
     def register(self) -> None:
         self.app.bind("webhooks", WebhookManager(self.settings()))
@@ -127,7 +127,7 @@ class WebhookProvider(Provider):
 ```
 
 - `provider_key` names the provider's config entry. If you leave it out, the framework derives it from the class name.
-- `ensure_config()` checks the config the application passed to the provider against `WebhookSettings`, then merges it into the config tree and binds it in the container. It raises a `TypeError` that lists the missing attributes when the config doesn't conform or none was passed.
+- `validate_config()` checks the config the application passed to the provider against `WebhookSettings`, then merges it into the config tree and binds it in the container. It raises a `TypeError` that lists the missing attributes when the config doesn't conform or none was passed.
 - `Config.get("webhooks.timeout")` reads a value from the config tree.
 - `self.app.bind(...)` registers the service under a key. Users resolve it with `app.make("webhooks")`.
 
