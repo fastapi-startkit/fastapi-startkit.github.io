@@ -162,7 +162,7 @@ Config.all()                          # everything registered, keyed by name
 
 ## Injecting Config Classes
 
-To receive a config object with its typed fields instead of reading dotted keys, ask for its class. In a route handler, pass the class to `Depends`; it returns the same `DatabaseConfig` instance the application was configured with:
+To receive a config object with its typed fields instead of reading dotted keys, pass its class to `Depends`. A provider registers the config you gave it, and `Depends` returns that same object from anywhere in the application:
 
 ```python
 # routes/web.py
@@ -175,18 +175,18 @@ async def database_info(config: DatabaseConfig = Depends(DatabaseConfig)):
     return {"default": config.default, "connections": list(config.connections)}
 ```
 
-Outside a route, such as in a queue worker or a command, call `Config.resolve()`:
+The same call works outside route handlers, for example in a command, a queue worker or a provider:
 
 ```python
-from fastapi_startkit import Config
+from fastapi_startkit import Depends
 
 from config.database import DatabaseConfig
 
-config = Config.resolve(DatabaseConfig)
+config = Depends(DatabaseConfig)
 config.default   # 'sqlite'
 ```
 
-`DatabaseProvider` binds the config you pass it, so both calls return your object. A class that no provider has bound is built from its `env()` defaults.
+A class that no provider has registered is built from its `env()` defaults.
 
 ## Application Settings
 

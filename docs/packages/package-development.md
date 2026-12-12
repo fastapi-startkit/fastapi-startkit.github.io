@@ -104,6 +104,7 @@ A provider extends `fastapi_startkit.support.Provider`. `register()` binds servi
 # src/startkit_webhooks/provider.py
 from pathlib import Path
 
+from fastapi_startkit import Depends
 from fastapi_startkit.support import Provider
 
 from .commands import WebhookSendCommand
@@ -114,11 +115,11 @@ from .manager import WebhookManager
 class WebhookProvider(Provider):
     provider_key = "webhooks"
 
-    def settings(self) -> WebhookSettings:
-        return self.validate_config(WebhookSettings, self.config)
-
     def register(self) -> None:
-        self.app.bind("webhooks", WebhookManager(self.settings()))
+        self.validate_config(WebhookSettings)
+
+        settings = Depends(WebhookSettings)
+        self.app.bind("webhooks", WebhookManager(settings))
 
     def boot(self) -> None:
         stubs = Path(__file__).resolve().parent / "stubs"
@@ -127,8 +128,8 @@ class WebhookProvider(Provider):
 ```
 
 - `provider_key` names the provider's config entry. If you leave it out, the framework derives it from the class name.
-- `validate_config()` checks the config the application passed to the provider against `WebhookSettings`, then merges it into the config tree and binds it in the container. It raises a `TypeError` that lists the missing attributes when the config doesn't conform or none was passed.
-- `Config.get("webhooks.timeout")` reads a value from the config tree.
+- `validate_config()` checks the config the application passed to the provider against `WebhookSettings`, then registers it globally: it merges the values into the config tree and binds the object in the container. It raises a `TypeError` that lists the missing attributes when the config doesn't conform or none was passed.
+- `Depends(WebhookSettings)` returns that registered config object. It works anywhere, not only in route handlers.
 - `self.app.bind(...)` registers the service under a key. Users resolve it with `app.make("webhooks")`.
 
 Users register the provider paired with their config class:
@@ -150,25 +151,28 @@ app = Application(
 
 ## Reading Configuration
 
-Binding the Protocol in `register()`, as above, lets the application read the same object the provider was configured with. Anywhere in the application, call `Config.resolve()`:
-
-```python
-from fastapi_startkit import Config
-from startkit_webhooks import WebhookSettings
-
-settings = Config.resolve(WebhookSettings)
-```
-
-In a route handler, pass the class to `Depends`:
+Once a provider has registered its config, `Depends(WebhookSettings)` returns it from any code: another provider, a console command, a queue worker or a route handler.
 
 ```python
 from fastapi_startkit import Depends
 from startkit_webhooks import WebhookSettings
 
 
+class WebhookSendCommand(Command):
+    def handle(self) -> int:
+        settings = Depends(WebhookSettings)
+        self.line(f"Timeout: {settings.timeout}")
+        return 0
+```
+
+In a route handler, use it as a parameter default:
+
+```python
 async def settings(config: WebhookSettings = Depends(WebhookSettings)):
     return {"timeout": config.timeout, "retries": config.retries}
 ```
+
+Pass the Protocol your package declares, or the application's own config class when it was registered under that class. Values are also available by key with `Config.get("webhooks.timeout")`.
 
 ## Publishing Files
 
