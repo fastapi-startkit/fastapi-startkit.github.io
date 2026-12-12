@@ -70,14 +70,9 @@ from fastapi_startkit.environment import env
 
 @runtime_checkable
 class WebhookSettings(Protocol):
-    @property
-    def secret(self) -> str: ...
-
-    @property
-    def timeout(self) -> int: ...
-
-    @property
-    def retries(self) -> int: ...
+    secret: str
+    timeout: int
+    retries: int
 
 
 @dataclass
@@ -87,7 +82,7 @@ class WebhookConfig:
     retries: int = env("WEBHOOK_RETRIES", 3)
 ```
 
-Declare the members as read-only properties so a dataclass field of the same type satisfies the Protocol. `env()` casts the environment value to the type of the default. See [Configuration](/docs/configuration).
+Declare the members as plain annotations; any object with those attributes satisfies the Protocol. `env()` casts the environment value to the type of the default. See [Configuration](/docs/configuration).
 
 ### Publishing the Config File
 
