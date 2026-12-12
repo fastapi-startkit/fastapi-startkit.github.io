@@ -76,6 +76,30 @@ class WebhookConfig:
 
 `env()` casts the environment value to the type of the default. See [Configuration](/docs/configuration).
 
+### Publishing the Config File
+
+Applications override your defaults with their own config class, so ship a copy they can edit. Write it as a stub in your package and publish it to `config/`:
+
+```python
+# src/startkit_webhooks/stubs/config.py.stub
+from dataclasses import dataclass
+
+from fastapi_startkit.environment import env
+
+
+@dataclass
+class WebhookConfig:
+    secret: str = env("WEBHOOK_SECRET", "")
+    timeout: int = env("WEBHOOK_TIMEOUT", 10)
+    retries: int = env("WEBHOOK_RETRIES", 3)
+```
+
+```python
+self.publishes({stubs / "config.py.stub": "config/webhooks.py"})
+```
+
+The application passes its copy to the provider as `(WebhookProvider, WebhookConfig)`. `resolve_config()` merges it over your defaults, so a user only lists the values they change. Any field the user omits keeps your default.
+
 ## Writing a Provider
 
 A provider extends `fastapi_startkit.support.Provider`. `register()` binds services into the container. `boot()` runs after every provider has registered, so it can resolve other services.
@@ -162,13 +186,161 @@ A config class that no provider has bound is built by the container, so it falls
 self.publishes({stubs / "config.py.stub": "config/webhooks.py"})
 ```
 
-Users copy the files with `provider:publish`, and pass your `provider_key` to publish only its files:
+`provider:publish` copies every file a provider publishes, config, migrations and assets together. Users run it, and pass your `provider_key` to publish only its files:
 
 ```bash
 uv run python artisan provider:publish --provider=webhooks
 ```
 
 The command asks before it overwrites a file that already exists. Ship the files inside the package, and include them in the wheel. With Hatchling, files under `src/startkit_webhooks/` are included by default.
+
+## Adding Routes
+
+Include a router from `boot()` with `self.app.include_router()`, passing the `APIRouter` that a `Router` exposes as `.router`. The application must register a FastAPI provider so the router has an application to attach to:
+
+```python
+# src/startkit_webhooks/routes.py
+from fastapi_startkit.fastapi import Router
+
+async def receive(payload: dict):
+    return {"received": True}
+
+
+router = Router(prefix="/webhooks")
+router.post("/receive", receive)
+```
+
+```python
+def boot(self) -> None:
+    from .routes import router
+
+    self.app.include_router(router.router)
+```
+
+Import FastAPI-dependent modules inside `boot()`, as above, so the package still imports in applications that don't install the `fastapi` extra.
+
+To let users own the routes instead, publish a routes file and let them include it themselves:
+
+```python
+self.publishes({stubs / "routes.py.stub": "routes/webhooks.py"})
+```
+
+## Adding Middleware
+
+A middleware is an ASGI class that takes the wrapped `app` first. Add it from `boot()` with `self.app.add_middleware()`; keyword arguments are passed to the class:
+
+```python
+# src/startkit_webhooks/middleware.py
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from fastapi_startkit.application import app
+
+
+class WebhookTimeoutHeader:
+    def __init__(self, app: ASGIApp, header: str = "x-webhook-timeout") -> None:
+        self.app = app
+        self.header = header.encode()
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        timeout = str(app().make("config").get("webhooks.timeout")).encode()
+
+        async def send_with_header(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                message["headers"] = [*message.get("headers", []), (self.header, timeout)]
+            await send(message)
+
+        await self.app(scope, receive, send_with_header)
+```
+
+```python
+def boot(self) -> None:
+    from .middleware import WebhookTimeoutHeader
+
+    self.app.add_middleware(WebhookTimeoutHeader, header="x-webhook-timeout")
+```
+
+Resolve services from the container inside `__call__`, as above, so the middleware reads the final configuration.
+
+To protect only some routes, don't add global middleware. Export a dependency instead and let users attach it to their own router:
+
+```python
+from fastapi import Depends, HTTPException, Request
+
+from fastapi_startkit import Config
+
+
+async def verify_signature(request: Request) -> None:
+    if request.headers.get("x-webhook-signature") != Config.get("webhooks.secret"):
+        raise HTTPException(status_code=401)
+
+
+router = Router(dependencies=[Depends(verify_signature)])
+```
+
+## Adding Migrations
+
+Database packages ship migrations as stubs and publish them into the application's migrations directory, `databases/migrations` by default. Write each migration as a normal migration class:
+
+```python
+# src/startkit_webhooks/stubs/migrations/create_webhook_calls_table.py.stub
+from fastapi_startkit.masoniteorm.migrations import Migration
+
+
+class CreateWebhookCallsTable(Migration):
+    async def up(self):
+        async with await self.schema.create("webhook_calls") as table:
+            table.increments("id")
+            table.string("url")
+            table.integer("status").nullable()
+            table.timestamps()
+
+    async def down(self):
+        await self.schema.drop("webhook_calls")
+```
+
+Publish it with a timestamped file name, because migrations run in file-name order:
+
+```python
+def boot(self) -> None:
+    migrations = Path(__file__).resolve().parent / "stubs" / "migrations"
+    self.publishes(
+        {migrations / "create_webhook_calls_table.py.stub": "databases/migrations/2026_01_01_000000_create_webhook_calls_table.py"}
+    )
+```
+
+Users publish and run the migration:
+
+```bash
+uv run python artisan provider:publish --provider=webhooks
+uv run python artisan db:migrate
+```
+
+Declare the database extra so the migration's dependencies are installed with your package:
+
+```toml
+[project.optional-dependencies]
+database = ["fastapi-startkit[database]"]
+```
+
+See [Migrations](/docs/database/migrations) for the schema builder.
+
+## Publishing Views and Assets
+
+Any file can be published, not only Python files. Map each source file to a destination in the application:
+
+```python
+self.publishes(
+    {
+        stubs / "templates/webhook.html": "resources/templates/webhooks/webhook.html",
+        stubs / "css/webhooks.css": "resources/css/webhooks.css",
+    }
+)
+```
+
+`provider:publish` creates missing directories and asks before it overwrites a file that exists. Files are copied byte for byte, so binary assets work.
 
 ## Registering Console Commands
 
