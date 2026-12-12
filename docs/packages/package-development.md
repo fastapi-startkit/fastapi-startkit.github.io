@@ -303,7 +303,7 @@ class CreateWebhookCallsTable(Migration):
 Publish it with a timestamped file name, because migrations run in file-name order:
 
 ```python
-def boot(self) -> None:
+def register(self) -> None:
     migrations = Path(__file__).resolve().parent / "stubs" / "migrations"
     self.publishes(
         {migrations / "create_webhook_calls_table.py.stub": "databases/migrations/2026_01_01_000000_create_webhook_calls_table.py"}
