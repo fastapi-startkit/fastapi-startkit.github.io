@@ -193,7 +193,7 @@ The command asks before it overwrites a file that already exists. Ship the files
 
 ## Adding Routes
 
-Include a router from `boot()` with `self.app.include_router()`, passing the `APIRouter` that a `Router` exposes as `.router`. The application must register a FastAPI provider so the router has an application to attach to:
+Include a router from `register()` or `boot()` with `self.app.include_router()`, passing the `APIRouter` that a `Router` exposes as `.router`. The application must register a FastAPI provider so the router has an application to attach to:
 
 ```python
 # src/startkit_webhooks/routes.py
@@ -208,13 +208,13 @@ router.post("/receive", receive)
 ```
 
 ```python
-def boot(self) -> None:
+def register(self) -> None:
     from .routes import router
 
     self.app.include_router(router.router)
 ```
 
-Import FastAPI-dependent modules inside `boot()`, as above, so the package still imports in applications that don't install the `fastapi` extra.
+List your provider after the FastAPI provider, because the FastAPI provider creates the application that the router attaches to. Import FastAPI-dependent modules inside the method, as above, so the package still imports in applications that don't install the `fastapi` extra.
 
 To let users own the routes instead, publish a routes file and let them include it themselves:
 
