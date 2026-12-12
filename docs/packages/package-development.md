@@ -7,7 +7,9 @@ keywords: package, provider, extension, config, publish, install command, extras
 
 # Package Development
 
-A package bundles a feature so other applications can add it with one dependency and one line in `bootstrap/application.py`. The framework's own features, such as Redis and Vite, are built this way. This page builds a small webhooks package, `startkit-webhooks`, from layout to install command.
+FastAPI Startkit is modular. Every feature, from Redis and Vite to the database and queues, is a provider that the application lists, and the framework itself adds nothing else. Packages are how you extend it: a package adds its own config, routes, middleware, migrations, assets and console commands to an application through the same provider system the framework's features use. You can share a package across your own projects or publish it for others.
+
+A package bundles a feature so an application adds it with one dependency and one line in `bootstrap/application.py`. This page builds a small webhooks package, `startkit-webhooks`, from layout to install command.
 
 ## Package Layout
 
