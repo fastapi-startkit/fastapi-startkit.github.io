@@ -324,6 +324,25 @@ database = ["fastapi-startkit[database]"]
 
 See [Migrations](/docs/database/migrations) for the schema builder.
 
+## Serving Assets
+
+To serve files that ship inside your package, such as a stylesheet, a script or images, without asking users to copy them, mount the directory from `register()` or `boot()`:
+
+```python
+from pathlib import Path
+
+
+def boot(self) -> None:
+    from fastapi.staticfiles import StaticFiles
+
+    public = Path(__file__).resolve().parent / "public"
+    self.app.fastapi.mount("/webhooks/assets", StaticFiles(directory=public), name="webhooks_assets")
+```
+
+A file at `src/startkit_webhooks/public/dashboard.css` is then served at `/webhooks/assets/dashboard.css`. Prefix the URL with your package's name so it doesn't collide with the application's own routes, and list your provider after the FastAPI provider, as for routes.
+
+Files under `public/` ship in the wheel with the rest of the package. To let users edit them instead, publish them as described next.
+
 ## Publishing Views and Assets
 
 Any file can be published, not only Python files. Map each source file to a destination in the application:
