@@ -360,6 +360,37 @@ self.publishes(
 
 `provider:publish` creates missing directories and asks before it overwrites a file that exists. Files are copied byte for byte, so binary assets work.
 
+## Exception Handling
+
+A package can ship its own exceptions and decide how they are reported and rendered. Register them on the application's exception manager from `register()`:
+
+```python
+# src/startkit_webhooks/exceptions.py
+class DeliveryFailed(Exception):
+    def __init__(self, url: str, status: int) -> None:
+        super().__init__(f"Delivery to {url} failed with status {status}")
+        self.status = status
+```
+
+```python
+def register(self) -> None:
+    from starlette.responses import JSONResponse
+
+    from .exceptions import DeliveryFailed
+
+    exceptions = self.app.exception_manager
+    exceptions.dont_report([DeliveryFailed])
+    exceptions.register_render(
+        DeliveryFailed,
+        lambda request, exc: JSONResponse(
+            {"error": "delivery_failed", "message": str(exc)},
+            status_code=502,
+        ),
+    )
+```
+
+`dont_report()` keeps `DeliveryFailed` and its subclasses out of the log, and `register_render()` turns it into a `502` JSON response. A renderer may also be an `async` function. Use `register_report()` to send the exception to your own reporter instead. See [Exception Handling](/docs/exception-handling) for handler objects and the default rendering.
+
 ## Registering Console Commands
 
 A command extends `fastapi_startkit.console.Command`. Register it from `boot()` with `self.commands([...])`:
