@@ -115,9 +115,10 @@ from .manager import WebhookManager
 class WebhookProvider(Provider):
     provider_key = "webhooks"
 
-    def register(self) -> None:
-        self.validate_config(WebhookSettings)
+    def settings(self) -> WebhookSettings:
+        return self.validate_config(WebhookSettings, self.config)
 
+    def register(self) -> None:
         settings = Depends(WebhookSettings)
         self.app.bind("webhooks", WebhookManager(settings))
 
@@ -128,7 +129,7 @@ class WebhookProvider(Provider):
 ```
 
 - `provider_key` names the provider's config entry. If you leave it out, the framework derives it from the class name.
-- `validate_config()` checks the config the application passed to the provider against `WebhookSettings`, then registers it globally: it merges the values into the config tree and binds the object in the container. It raises a `TypeError` that lists the missing attributes when the config doesn't conform or none was passed.
+- `settings()` declares the provider's config. `validate_config()` checks the config the application passed to the provider against `WebhookSettings`, then registers it globally: it merges the values into the config tree and binds the object in the container. It raises a `TypeError` that lists the missing attributes when the config doesn't conform or none was passed. The framework calls `settings()` before `register()`.
 - `Depends(WebhookSettings)` returns that registered config object. It works anywhere, not only in route handlers.
 - `self.app.bind(...)` registers the service under a key. Users resolve it with `app.make("webhooks")`.
 
