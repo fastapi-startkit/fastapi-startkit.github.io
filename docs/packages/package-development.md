@@ -1,11 +1,11 @@
 ---
 outline: deep
-title: Writing a Package
+title: Package Development
 description: Build a reusable FastAPI Startkit package with a provider, a typed config, publishable files, console commands and an install command.
 keywords: package, provider, extension, config, publish, install command, extras, pyproject
 ---
 
-# Writing a Package
+# Package Development
 
 A package bundles a feature so other applications can add it with one dependency and one line in `bootstrap/application.py`. The framework's own features, such as Redis and Vite, are built this way. This page builds a small webhooks package, `startkit-webhooks`, from layout to install command.
 
