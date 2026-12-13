@@ -1,6 +1,34 @@
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { defineConfig } from 'vitepress'
 // @ts-ignore
 import tailwindcss from '@tailwindcss/vite'
+
+const SITEMAP_STYLESHEET_PI = '<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>'
+
+async function injectSitemapStylesheet(outDir: string): Promise<void> {
+    const sitemapPath = join(outDir, 'sitemap.xml')
+    const deadline = Date.now() + 5000
+
+    let xml = ''
+    while (Date.now() < deadline) {
+        try {
+            xml = await readFile(sitemapPath, 'utf-8')
+            if (xml.includes('</urlset>')) break
+        } catch {
+        }
+        await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+
+    if (!xml.includes('</urlset>') || xml.includes('<?xml-stylesheet')) {
+        return
+    }
+
+    const updated = xml.replace(/(<\?xml[^?]*\?>)/, `$1${SITEMAP_STYLESHEET_PI}`)
+    if (updated !== xml) {
+        await writeFile(sitemapPath, updated, 'utf-8')
+    }
+}
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
@@ -11,6 +39,9 @@ export default defineConfig({
     srcExclude: ['docs/adr/**', 'docs/STYLE.md'],
     sitemap: {
         hostname: 'https://fastapi-startkit.github.io/sitemap.xml'
+    },
+    async buildEnd(siteConfig) {
+        await injectSitemapStylesheet(siteConfig.outDir)
     },
     head: [
         ['meta', { name: 'google-site-verification', content: 'RpM5amadnjbR3TF0J4L4MXB4TWYVesPz0ssaXg7-jYM' }],
