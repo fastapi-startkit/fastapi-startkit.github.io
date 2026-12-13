@@ -160,6 +160,34 @@ Config.all()                          # everything registered, keyed by name
 
 `Config.set()` stores the values the instance had when you registered it. If the environment changes later, create a new instance and call `Config.set()` again.
 
+## Injecting Config Classes
+
+To receive a config object with its typed fields instead of reading dotted keys, pass its class to `Depends`. A provider registers the config you gave it, and `Depends` returns that same object from anywhere in the application:
+
+```python
+# routes/web.py
+from fastapi_startkit import Depends
+
+from config.database import DatabaseConfig
+
+
+async def database_info(config: DatabaseConfig = Depends(DatabaseConfig)):
+    return {"default": config.default, "connections": list(config.connections)}
+```
+
+The same call works outside route handlers, for example in a command, a queue worker or a provider:
+
+```python
+from fastapi_startkit import Depends
+
+from config.database import DatabaseConfig
+
+config = Depends(DatabaseConfig)
+config.default   # 'sqlite'
+```
+
+A class that no provider has registered is built from its `env()` defaults.
+
 ## Application Settings
 
 The `config` argument of `Application` takes the class that holds the application's own settings. Read them from `app.config`:
