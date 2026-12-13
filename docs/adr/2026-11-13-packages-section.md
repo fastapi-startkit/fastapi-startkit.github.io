@@ -25,3 +25,16 @@ The old `/docs/authentication` URL stops resolving. VitePress has no built-in re
 
 - `npm run docs:build` succeeds with no dead links.
 - `grep` finds no remaining `/docs/authentication` or `/docs/socialite` links.
+
+## 2026-12-12: Move Authentication back to `/docs/authentication`
+
+Authentication's canonical documentation URL must be `https://fastapi-startkit.github.io/docs/authentication` without a `packages/` path prefix.
+
+- `docs/packages/authentication.md` → `docs/authentication.md`
+- The Packages sidebar entry for Authentication stays in the Packages group and links to `/docs/authentication`.
+- Internal links (such as `docs/introduction.md`) are updated to `/docs/authentication`.
+- `docs/packages/socialite.md` remains under `docs/packages/`.
+
+Validation:
+- `npm run docs:build` succeeds with no dead links and outputs `docs/authentication.html`.
+- `grep` finds no remaining `/docs/package/authentication` or `/docs/packages/authentication` links outside ADRs.

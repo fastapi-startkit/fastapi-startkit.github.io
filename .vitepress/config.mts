@@ -219,7 +219,7 @@ export default defineConfig({
                 {
                     text: 'Packages',
                     items: [
-                        { text: 'Authentication', link: '/docs/packages/authentication' },
+                        { text: 'Authentication', link: '/docs/authentication' },
                         { text: 'Socialite', link: '/docs/packages/socialite' },
                     ]
                 },
