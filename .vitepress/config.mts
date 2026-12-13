@@ -36,9 +36,9 @@ export default defineConfig({
     description: "FastAPI Startkit is a batteries-included starter kit and boilerplate for building Python applications with FastAPI. Includes SQLAlchemy async ORM, Alembic migrations, reusable components, service providers, CLI console commands, Vite frontend integration, and Inertia.js support.",
     cleanUrls: true,
     lastUpdated: true,
-    srcExclude: ['docs/adr/**', 'docs/STYLE.md'],
+    srcExclude: ['README.md', 'docs/adr/**', 'docs/STYLE.md'],
     sitemap: {
-        hostname: 'https://fastapi-startkit.github.io/sitemap.xml'
+        hostname: 'https://fastapi-startkit.github.io'
     },
     async buildEnd(siteConfig) {
         await injectSitemapStylesheet(siteConfig.outDir)
