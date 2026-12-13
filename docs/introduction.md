@@ -27,7 +27,7 @@ Eventually we pulled those shared pieces into a single package so every new serv
 
 Python gives us the ecosystem to experiment with almost anything in AI and data work — pandas, ML libraries, LLM SDKs, and model tooling all land here first. The hard part is taking those experiments to production quickly.
 
-Say you are testing a Hugging Face model and want to ship it. You need [logging](/docs/logging), [configuration](/docs/configuration), a [database](/docs/database/), an [HTTP endpoint](/docs/fastapi), maybe [user registration and authentication](/docs/packages/authentication), and [email](/docs/mail) sent from a [background task](/docs/queues). FastAPI handles the HTTP layer well, but it leaves all of that application plumbing up to you.
+Say you are testing a Hugging Face model and want to ship it. You need [logging](/docs/logging), [configuration](/docs/configuration), a [database](/docs/database/), an [HTTP endpoint](/docs/fastapi), maybe [user registration and authentication](/docs/authentication), and [email](/docs/mail) sent from a [background task](/docs/queues). FastAPI handles the HTTP layer well, but it leaves all of that application plumbing up to you.
 
 That is where we borrowed from Laravel. FastAPI Startkit brings Laravel's structure and developer experience to Python — a service container, service providers, facades, typed configuration, an `artisan` [console](/docs/console), an async ORM, and [validation](/docs/validation) — so you can move from experiment to production without rebuilding the plumbing. Every piece is modular, so the framework never forces you to use everything; you pull in only what your service needs.
 
