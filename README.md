@@ -21,31 +21,6 @@ FastAPI Startkit Docs is the source repository for the official [FastAPI Startki
 
 The published documentation can be read on the [FastAPI Startkit website](https://fastapi-startkit.github.io).
 
-## Local Development
-
-```bash
-npm install
-npm run docs:dev
-```
-
-To build and preview the production site locally:
-
-```bash
-npm run docs:build
-npm run docs:preview
-```
-
-## Build and Deployment
-
-Every push to `main` builds the site and deploys it to GitHub Pages through [.github/workflows/deploy.yml](.github/workflows/deploy.yml).
-
-## Repository Structure
-
-- `docs/`: documentation pages in Markdown.
-- `tutorials/`: guided tutorial courses and lessons.
-- `.vitepress/`: VitePress configuration and custom theme.
-- `index.md`: the landing page.
-
 ## Contributing
 
 Contributions are welcome. Please open an issue to discuss a change before sending a pull request.
