@@ -7,7 +7,7 @@ keywords: package, provider, extension, config, publish, install command, extras
 
 # Package Development
 
-FastAPI Startkit is modular. Every feature, from Redis and Vite to the database and queues, is a provider that the application lists, and the framework itself adds nothing else. Packages are how you extend it: a package adds its own config, routes, middleware, migrations, assets and console commands to an application through the same provider system the framework's features use. You can share a package across your own projects or publish it for others.
+FastAPI Startkit is modular. Every component in the framework — database, queues, cache, Redis, mail, storage, broadcasting, Vite, Inertia, Socialite and FastAPI — is built as a package on the same provider system. Packages are how you extend the framework: a package adds its own config, routes, middleware, migrations, assets, facades and console commands to an application through the exact same conventions the built-in components use. You can share a package across your own projects or publish it for others.
 
 A package bundles a feature so an application adds it with one dependency and one line in `bootstrap/application.py`. This page builds a small webhooks package, `startkit-webhooks`, from layout to install command.
 
@@ -98,6 +98,42 @@ self.publishes({stubs / "config.py.stub": "config/webhooks.py"})
 
 The application passes its class to the provider as `(WebhookProvider, WebhookConfig)`. `env()` casts each environment value to the type of the default. See [Configuration](/docs/configuration).
 
+### Shipping Default Configuration
+
+If your package has sensible defaults and should work even when registered without a config class (as `CacheProvider`, `RedisProvider`, `MailProvider`, `FastAPIProvider` and `SocialiteProvider` do), pair your `Settings` Protocol with a default dataclass and call `resolve_config()` in `register()`:
+
+```python
+# src/startkit_webhooks/config.py
+from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
+
+from fastapi_startkit.environment import env
+
+
+@runtime_checkable
+class WebhookSettings(Protocol):
+    secret: str
+    timeout: int
+    retries: int
+
+
+@dataclass
+class WebhookConfig:
+    secret: str = env("WEBHOOK_SECRET", "")
+    timeout: int = env("WEBHOOK_TIMEOUT", 10)
+    retries: int = env("WEBHOOK_RETRIES", 3)
+```
+
+```python
+# src/startkit_webhooks/provider.py
+def register(self) -> None:
+    config = self.resolve_config(WebhookConfig, WebhookSettings)
+    self.merge_config_from(config, self.provider_key)
+    self.app.bind("webhooks", WebhookManager(config))
+```
+
+`resolve_config()` merges the application's config over the defaults and checks its shape against `WebhookSettings` when one is provided. Users can then register `WebhookProvider` bare for defaults or `(WebhookProvider, WebhookConfig)` to customize it. Use `validate_config()` in `config()` instead when a package requires the application to supply its own config.
+
 ## Writing a Provider
 
 A provider extends `fastapi_startkit.support.Provider`. `register()` binds services into the container. `boot()` runs after every provider has registered, so it can resolve other services.
@@ -176,6 +212,27 @@ async def settings(config: WebhookSettings = Depends(WebhookSettings)):
 ```
 
 Pass the Protocol your package declares, or the application's own config class when it was registered under that class. Values are also available by key with `Config.get("webhooks.timeout")`.
+
+## Adding a Facade
+
+Built-in components (`Cache`, `Redis`, `Mail`, `Queue`, `Socialite`, `Storage`) expose a facade so users can call the bound service without resolving it from the container by hand. Create a class with `metaclass=Facade` and set `key` to the binding name your provider registers:
+
+```python
+# src/startkit_webhooks/facade.py
+from fastapi_startkit.facades import Facade
+
+
+class Webhooks(metaclass=Facade):
+    key = "webhooks"
+```
+
+Export `Webhooks` from `__init__.py` so users call methods on the bound `WebhookManager` directly:
+
+```python
+from startkit_webhooks import Webhooks
+
+Webhooks.send("https://example.com/hook", {"event": "order.paid"})
+```
 
 ## Publishing Files
 
@@ -444,13 +501,15 @@ Register it next to your other commands:
 self.commands([WebhookSendCommand, WebhookInstallCommand])
 ```
 
-The command is available once a provider that registers it is booted. The framework's `db:install` follows the same pattern. Users run it once:
+The command is available once a provider that registers it is booted. The framework's `db:install` and `queue:install` follow the same pattern. Users run it once:
 
 ```bash
 uv run python artisan webhooks:install
 ```
 
 It copies each stub, skipping files that exist unless `--force` is passed, and adds the provider and its config class to the `providers` list in `bootstrap/application.py`. If it cannot edit the file, it prints the lines to add by hand.
+
+When an install command needs CLI options or templated files — such as `db:install --driver=postgres` or `queue:install --worker` — override `publish()` and write each generated file with `self.publish_file(destination, content)`.
 
 ::: tip
 An install command runs inside an application, and the application can only load your provider after it is listed. For the first install, users add `WebhookProvider` to `providers` by hand, or you document a one-line bootstrap change in your package's readme.
@@ -474,4 +533,4 @@ uv run python artisan webhooks:install
 
 ## Related Pages
 
-See [Configuration](/docs/configuration) for `env()` and environment files, and [Console Commands](/docs/console) for the full command API.
+See [Configuration](/docs/configuration) for `env()` and environment files, [Database](/docs/database/) and [Queues](/docs/queues) for built-in component install commands, and [Console Commands](/docs/console) for the full command API.
