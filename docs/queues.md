@@ -52,13 +52,19 @@ docker run -p 6379:6379 redis
 
 ## Adding Queues to an Existing Application
 
-If your application was created without a worker, you can add the same files by hand. First, install TaskIQ and its Redis broker:
+If your application was created without a worker, run `queue:install` to publish the queue files and register `QueueProvider` in `bootstrap/application.py`:
+
+```bash
+uv run python artisan queue:install
+```
+
+Pass `--worker` for a worker-only application without an HTTP server. Then install the queue dependencies if they aren't installed yet:
 
 ```bash
 uv add taskiq taskiq-redis
 ```
 
-Next, add the config class:
+If you prefer to wire the files by hand, add the config class first:
 
 ```python
 # config/queue.py
