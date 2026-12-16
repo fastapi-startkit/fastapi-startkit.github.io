@@ -38,3 +38,16 @@ Authentication's canonical documentation URL must be `https://fastapi-startkit.g
 Validation:
 - `npm run docs:build` succeeds with no dead links and outputs `docs/authentication.html`.
 - `grep` finds no remaining `/docs/package/authentication` or `/docs/packages/authentication` links outside ADRs.
+
+## 2026-12-16: Remove `packages/` from all docs URLs
+
+All package documentation URLs should live directly under `/docs/` without a `packages/` path segment (e.g. `https://fastapi-startkit.github.io/docs/package-development` and `https://fastapi-startkit.github.io/docs/socialite`).
+
+- `docs/packages/package-development.md` → `docs/package-development.md`
+- `docs/packages/socialite.md` → `docs/socialite.md`
+- The Packages sidebar group remains in `.vitepress/config.mts` with links pointing to `/docs/authentication`, `/docs/socialite`, and `/docs/package-development`.
+- The `docs/packages/` directory is removed.
+
+Validation:
+- `npm run docs:build` succeeds with no dead links and outputs `docs/package-development.html` and `docs/socialite.html`.
+- `grep` finds no remaining `/docs/packages/` links outside ADRs.
