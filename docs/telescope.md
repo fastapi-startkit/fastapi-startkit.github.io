@@ -216,10 +216,10 @@ class AppProvider(Provider):
     def boot(self) -> None:
         Telescope.reject_request(lambda request: request.path.startswith("/health"))
         Telescope.reject_query(lambda query: "sqlite_master" in query.sql)
-        Telescope.reject_outgoing_request(lambda req: "metrics.internal" in req.url)
-        Telescope.reject_cache_event(lambda event: event.key.startswith("session:"))
+        Telescope.reject_outgoing_request(lambda req: "metrics.internal" in (req.url or ""))
+        Telescope.reject_cache_event(lambda event: (event.key or "").startswith("session:"))
         Telescope.reject_log(lambda log: log.level == "DEBUG")
-        Telescope.reject_exception(lambda exc: exc.exception_class == "CancelledError")
+        Telescope.reject_exception(lambda exc: exc.type == "CancelledError")
 ```
 
 Each callback receives the recorded event object and returns `True` to drop the entry. If a callback raises an exception, Telescope logs it and records the item anyway.
@@ -277,7 +277,7 @@ Parameter redaction applies recursively to query strings, JSON bodies, and `appl
 
 ### Pruning Entries
 
-Telescope prunes entries using the `hours` and `max_entries` values in `storage.prune`. You can trigger pruning from the dashboard or via `POST {path}/api/prune`, which returns the number of removed entries:
+Telescope prunes entries using the `hours` and `max_entries` values in `storage.prune`. `Telescope.store()` also calls `prune()` automatically after storing each request. You can trigger pruning manually from the dashboard or via `POST {path}/api/prune`, which returns the number of removed entries:
 
 ```json
 { "removed": 42 }
