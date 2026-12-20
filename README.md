@@ -15,7 +15,9 @@
 
 ## Introduction
 
-FastAPI Startkit Docs is the source repository for the official [FastAPI Startkit documentation website](https://fastapi-startkit.github.io), built with [VitePress](https://vitepress.dev/).
+FastAPI Startkit is a Laravel-inspired modular framework to ship Python AI/research to production — FastAPI for HTTP, optional for workers/scripts, with providers for DB, queues, storage, logging, agents, and MCP.
+
+This repository is the source for the official [FastAPI Startkit documentation website](https://fastapi-startkit.github.io), built with [VitePress](https://vitepress.dev/).
 
 ## Official Documentation
 
