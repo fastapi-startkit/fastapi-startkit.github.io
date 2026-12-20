@@ -33,8 +33,8 @@
                     <em>Ready for agents.</em>
                 </h1>
                 <p class="hero__lead">
-                    A Python framework on FastAPI, with service providers, an Artisan CLI, an async ORM with migrations,
-                    logging channels, MCP servers and agent testing in one container.
+                    Laravel concepts, Python AI power. Ship research to production fast — with FastAPI for HTTP,
+                    or without it for workers and scripts. Every piece is a provider: load only what you need.
                 </p>
                 <InstallPill/>
                 <ul class="hero__checks">

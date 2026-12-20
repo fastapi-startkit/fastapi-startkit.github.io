@@ -33,7 +33,7 @@ async function injectSitemapStylesheet(outDir: string): Promise<void> {
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
     title: "FastAPI Startkit",
-    description: "FastAPI Startkit is a batteries-included starter kit and boilerplate for building Python applications with FastAPI. Includes SQLAlchemy async ORM, Alembic migrations, reusable components, service providers, CLI console commands, Vite frontend integration, and Inertia.js support.",
+    description: "Laravel-inspired modular framework for shipping Python AI/research to production. FastAPI for HTTP when you need it, optional for workers and scripts. Providers for database, queues, storage, logging, console, agents, and MCP.",
     cleanUrls: true,
     lastUpdated: true,
     srcExclude: ['README.md', 'docs/adr/**', 'docs/STYLE.md'],
@@ -58,8 +58,8 @@ export default defineConfig({
     },
 
     transformHead: ({ pageData }) => {
-        const defaultDescription = 'FastAPI Startkit is a batteries-included starter kit and boilerplate for building Python applications with FastAPI. Includes async ORM powered by SQLAlchemy, migrations, reusable components, service providers, CLI console commands, Vite frontend integration, and Inertia.js support.'
-        const defaultKeywords = 'FastAPI, FastAPI starter kit, FastAPI boilerplate, Python starter kit, Python boilerplate, SQLAlchemy, SQLAlchemy async, Fastapi migrations, FastAPI components, service providers, FastAPI framework, Python framework, FastAPI template, FastAPI scaffold, FastAPI ORM, FastAPI CLI, FastAPI Inertia, FastAPI Vite, FastAPI SQLAlchemy, async Python, Python web framework'
+        const defaultDescription = 'Laravel-inspired modular framework for shipping Python AI/research to production. FastAPI for HTTP when you need it, optional for workers and scripts. Providers for database, queues, storage, logging, console, agents, and MCP.'
+        const defaultKeywords = 'FastAPI, Python AI framework, ship AI to production, Python research to production, Laravel-inspired Python framework, modular Python framework, service providers, FastAPI optional, queue workers, background scripts, MCP, AI agents, SQLAlchemy, async ORM, migrations, FastAPI CLI, async Python'
 
         const title = pageData.frontmatter.title || pageData.title || 'FastAPI Startkit'
         const description = pageData.frontmatter.description || pageData.description || defaultDescription
