@@ -170,37 +170,37 @@ This is how we measured:
 
 ## Comparing the Results
 
-Requests per second on one core, where higher is better:
+The best result in each row is in bold. Requests per second on one core, where higher is better:
 
 | Test | Xito | Axum | Starlette on Granian | Starlette on Uvicorn |
 |---|---:|---:|---:|---:|
-| Small JSON | 31,368 | 32,202 | 18,959 | 8,288 |
-| Parameters | 28,608 | 31,467 | 15,707 | 7,418 |
-| Echo | 18,239 | 17,447 | 7,555 | 5,189 |
+| Small JSON | 31,368 | **32,202** | 18,959 | 8,288 |
+| Parameters | 28,608 | **31,467** | 15,707 | 7,418 |
+| Echo | **18,239** | 17,447 | 7,555 | 5,189 |
 
 Requests per second on eight cores:
 
 | Test | Xito | Axum | Starlette on Granian | Starlette on Uvicorn |
 |---|---:|---:|---:|---:|
-| Small JSON | 173,099 | 180,861 | 72,835 | 46,406 |
-| Parameters | 161,858 | 175,724 | 65,151 | 40,108 |
-| Echo | 100,220 | 99,083 | 32,850 | 31,344 |
+| Small JSON | 173,099 | **180,861** | 72,835 | 46,406 |
+| Parameters | 161,858 | **175,724** | 65,151 | 40,108 |
+| Echo | **100,220** | 99,083 | 32,850 | 31,344 |
 
 Latency on eight cores, in milliseconds, where lower is better. This is the 99th percentile: 99 of 100 requests were at least this fast.
 
 | Test | Requests per second | Xito | Axum | Starlette on Granian | Starlette on Uvicorn |
 |---|---:|---:|---:|---:|---:|
-| Small JSON | 32,484 | 2.1 | 4.2 | 3.4 | 3.2 |
-| Parameters | 28,075 | 2.1 | 2.2 | 3.0 | 3.1 |
-| Echo | 21,940 | 2.2 | 3.1 | 9.3 | 4.9 |
+| Small JSON | 32,484 | **2.1** | 4.2 | 3.4 | 3.2 |
+| Parameters | 28,075 | **2.1** | 2.2 | 3.0 | 3.1 |
+| Echo | 21,940 | **2.2** | 3.1 | 9.3 | 4.9 |
 
 Memory under load on eight cores, in MiB, where lower is better:
 
 | Test | Xito | Axum | Starlette on Granian | Starlette on Uvicorn |
 |---|---:|---:|---:|---:|
-| Small JSON | 35 | 6 | 213 | 198 |
-| Parameters | 36 | 6 | 213 | 198 |
-| Echo | 39 | 9 | 217 | 198 |
+| Small JSON | 35 | **6** | 213 | 198 |
+| Parameters | 36 | **6** | 213 | 198 |
+| Echo | 39 | **9** | 217 | 198 |
 
 Axum is 3 to 10% ahead of Xito on the two `GET` tests, and the echo test is about even. Differences of a few percent are too small to name a winner from three runs. Axum uses the least memory in every test.
 

@@ -20,7 +20,7 @@ const max = Math.max(...props.tests.flatMap((test) => test.values))
           <span class="track" aria-hidden="true">
             <span class="bar" :style="{ width: `${(test.values[i] / max) * 100}%` }" />
           </span>
-          <span class="value">{{ test.values[i].toLocaleString('en-US') }}</span>
+          <span class="value" :class="{ best: test.values[i] === Math.max(...test.values) }">{{ test.values[i].toLocaleString('en-US') }}</span>
         </li>
       </ul>
     </section>
@@ -50,7 +50,7 @@ figcaption { color: var(--site-ink); font-weight: 600; }
   padding: 2px 0;
   color: var(--site-ink-soft);
 }
-.highlight .server, .highlight .value { color: var(--site-ink); font-weight: 600; }
+.best { color: var(--site-ink); font-weight: 600; }
 .bar { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--bar); }
 .highlight .bar { background: var(--site-orange); }
 .value { text-align: right; font-variant-numeric: tabular-nums; }
