@@ -355,12 +355,19 @@ html:not(.dark) .vp-doc div[class*="language-"] .shiki span {
     }
 }
 
-.vp-doc table {
+.vp-doc .table-wrap {
+    margin: 20px 0;
     border: 1.5px solid var(--site-line);
-    border-collapse: separate;
-    border-spacing: 0;
     border-radius: 10px;
     overflow-x: auto;
+}
+
+.vp-doc table {
+    display: table;
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
 }
 
 .vp-doc th {
