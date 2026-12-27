@@ -143,7 +143,8 @@ This is how we measured:
 
 - **Two rented machines** in the same data center, connected by a private network. The server has 8 dedicated virtual cores of an AMD EPYC 7713, and the load generator has 16.
 - **256 connections**, kept open by `wrk`, which sends requests as fast as the server answers them for 10 seconds.
-- **Three rounds**, each in a new random order. Every run starts a new server process, checks its answer and warms it up. The tables show the median.
+- **Latency at a fixed rate**, measured with `wrk2` in two separate runs of 20 seconds. Every server gets the same number of requests per second: 70% of what the slowest one can handle, so none is overloaded.
+- **Three rounds** for throughput and two for latency, each in a new random order. Every run starts a new server process, checks its answer and warms it up. The tables show the median.
 - **One core and eight cores**, with one worker or thread for each core.
 
 ## Comparing the Results
@@ -164,6 +165,14 @@ Requests per second on eight cores:
 | Parameters | 161,858 | 175,724 | 65,151 | 40,108 |
 | Echo | 100,220 | 99,083 | 32,850 | 31,344 |
 
+Latency on eight cores, in milliseconds, where lower is better. This is the 99th percentile: 99 of 100 requests were at least this fast.
+
+| Test | Requests per second | Xito | Axum | Starlette on Granian | Starlette on Uvicorn |
+|---|---:|---:|---:|---:|---:|
+| Small JSON | 32,484 | 2.1 | 4.2 | 3.4 | 3.2 |
+| Parameters | 28,075 | 2.1 | 2.2 | 3.0 | 3.1 |
+| Echo | 21,940 | 2.2 | 3.1 | 9.3 | 4.9 |
+
 Memory under load on eight cores, in MiB, where lower is better:
 
 | Test | Xito | Axum | Starlette on Granian | Starlette on Uvicorn |
@@ -174,13 +183,15 @@ Memory under load on eight cores, in MiB, where lower is better:
 
 Axum is 3 to 10% ahead of Xito on the two `GET` tests, and the echo test is about even. Differences of a few percent are too small to name a winner from three runs. Axum uses the least memory in every test.
 
+Xito has the lowest latency on eight cores, but on one core Axum does: 2.0 to 2.1 ms, against 2.3 to 2.4 ms for Xito. Each figure is the middle of only two runs, and some pairs were far apart. For Axum's echo test they were 2.1 and 4.1 ms.
+
 Out of 42 million requests, 49 failed. All of them were requests to Starlette on Uvicorn that took longer than 5 seconds, in the echo test on one core.
 
 Your own app will show smaller differences. These handlers do almost no work, and in most apps the database and your own code take most of the time.
 
 ## Running the Benchmark Yourself
 
-The apps, the scripts and the method are in the [benchmark repository](https://github.com/fastapi-startkit/fastapi-starkit-benchmark). To put a light load on a server that's already running, use its [k6](https://k6.io/) script:
+The apps, the scripts and the method are in the [benchmark repository](https://github.com/fastapi-startkit/fastapi-starkit-benchmark), with the result of every run. To put a light load on a server that's already running, use its [k6](https://k6.io/) script:
 
 ```bash
 k6 run -e URL=http://127.0.0.1:8000 -e RATE=500 -e DURATION=30s scripts/k6/load.js
