@@ -26,8 +26,8 @@ sudo apt install curl g++ git zlib1g-dev
 Get Xito and the Codon compiler:
 
 ```bash
-git clone https://github.com/fastapi-startkit/fastapi-startkit-xito.git
-cd fastapi-startkit-xito
+git clone https://github.com/fastapi-startkit/xito.git
+cd xito
 scripts/setup.sh
 ```
 
