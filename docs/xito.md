@@ -7,31 +7,52 @@ author: FastAPI Startkit Team
 date: 2026-12-27
 ---
 
+<script setup>
+import BenchmarkChart from '../.vitepress/theme/BenchmarkChart.vue'
+</script>
+
 # Introducing Xito
 
 **Xito** (छिटो, "fast" in Nepali) is an async web framework with the API of [Starlette](https://www.starlette.io/). You write your app in Python syntax, and [Codon](https://docs.exaloop.io/) compiles it to a native binary that includes its own HTTP server.
 
-In our load test, Xito handled 3.5 to 4 times as many requests per second as Starlette on Uvicorn, and 91 to 105% as many as Axum, a Rust framework. The [full results](#comparing-the-results) are below.
+In our load test, Xito handled 3.2 to 4 times as many requests per second as Starlette on Uvicorn, and 91 to 105% as many as Axum, a Rust framework:
 
-Use it for small HTTP services where the framework itself takes a real share of the time. Xito is new, and it can't import Python packages, so check [what is missing](#checking-what-is-missing) before you choose it.
+<BenchmarkChart
+  caption="Requests per second on eight cores (higher is better)"
+  highlight="Xito"
+  :servers="['Xito', 'Axum', 'Starlette on Granian', 'Starlette on Uvicorn']"
+  :tests="[
+    { name: 'Small JSON', values: [173099, 180861, 72835, 46406] },
+    { name: 'Parameters', values: [161858, 175724, 65151, 40108] },
+    { name: 'Echo (1 KB JSON)', values: [100220, 99083, 32850, 31344] },
+  ]"
+/>
+
+See [how we tested](#testing-under-load) and the [full results](#comparing-the-results), with latency and memory.
+
+Use Xito for small HTTP services where the framework itself takes a real share of the time. It is new, and it can't import Python packages, so check [what is missing](#checking-what-is-missing) before you choose it.
+
+## Installing Xito
+
+Xito runs on Macs with Apple silicon, and on Linux (x86_64 and arm64). On Debian or Ubuntu, install the build tools it needs first:
+
+```bash
+sudo apt install curl g++ zlib1g-dev
+```
+
+Create a project with [uv](https://docs.astral.sh/uv/) and add Xito from [PyPI](https://pypi.org/project/xito/):
+
+```bash
+uv init blog
+cd blog
+uv add xito
+```
+
+This adds the `xito` command, which compiles your app. You don't need to install Codon, because the command downloads it the first time you build.
 
 ## Creating an App
 
-Xito runs on Macs with Apple silicon, and on Linux (x86_64 and arm64). On Debian or Ubuntu, install the build tools first:
-
-```bash
-sudo apt install curl g++ git zlib1g-dev
-```
-
-Get Xito and the Codon compiler:
-
-```bash
-git clone https://github.com/fastapi-startkit/xito.git
-cd xito
-scripts/setup.sh
-```
-
-Then save this app next to the `xito/` folder:
+Save this app in the project:
 
 ```python
 # app.py
@@ -66,8 +87,8 @@ app.run(host="127.0.0.1", port=8000)
 Compile it and start the server:
 
 ```bash
-.codon/bin/codon build -release -o server app.py
-./server
+uv run xito build app.py
+build/app
 ```
 
 In another terminal, call it:
@@ -80,7 +101,7 @@ curl -d '{"title":"Hello"}' http://127.0.0.1:8000/posts
 # {"title":"Hello"}
 ```
 
-There is no Uvicorn to install. The `server` file accepts the connections, parses the requests and runs your handlers. It loads Codon's libraries from `.codon/lib`, so keep that folder where it was when you compiled.
+There is no Uvicorn to install. The `build/app` file accepts the connections, parses the requests and runs your handlers. It loads Codon's libraries from `~/.cache/xito`, so copy that folder to the same path if you run the app on another machine.
 
 ## Using Every CPU Core
 
