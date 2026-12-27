@@ -252,6 +252,7 @@ export default defineConfig({
                     items: [
                         { text: 'Authentication', link: '/docs/authentication' },
                         { text: 'Socialite', link: '/docs/socialite' },
+                        { text: 'Xito', link: '/docs/xito' },
                         { text: 'Package Development', link: '/docs/package-development' },
                     ]
                 },
