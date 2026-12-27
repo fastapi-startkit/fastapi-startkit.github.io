@@ -194,13 +194,13 @@ Latency on eight cores, in milliseconds, where lower is better. This is the 99th
 | Parameters | 28,075 | **2.1** | 2.2 | 3.0 | 3.1 |
 | Echo | 21,940 | **2.2** | 3.1 | 9.3 | 4.9 |
 
-Memory under load on eight cores, in MiB, where lower is better:
+Memory under load on eight cores, where lower is better:
 
 | Test | Xito | Axum | Starlette on Granian | Starlette on Uvicorn |
 |---|---:|---:|---:|---:|
-| Small JSON | 35 | **6** | 213 | 198 |
-| Parameters | 36 | **6** | 213 | 198 |
-| Echo | 39 | **9** | 217 | 198 |
+| Small JSON | 36 MB | **7 MB** | 223 MB | 207 MB |
+| Parameters | 37 MB | **7 MB** | 223 MB | 208 MB |
+| Echo | 41 MB | **10 MB** | 227 MB | 208 MB |
 
 Axum is 3 to 10% ahead of Xito on the two `GET` tests, and the echo test is about even. Differences of a few percent are too small to name a winner from three runs. Axum uses the least memory in every test.
 
