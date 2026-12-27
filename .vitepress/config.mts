@@ -37,6 +37,13 @@ export default defineConfig({
     cleanUrls: true,
     lastUpdated: true,
     srcExclude: ['README.md', 'docs/adr/**', 'docs/STYLE.md'],
+    markdown: {
+        config(md) {
+            // The wrapper scrolls on small screens, so the table itself can fill the width.
+            md.renderer.rules.table_open = () => '<div class="table-wrap" tabindex="0"><table>\n'
+            md.renderer.rules.table_close = () => '</table></div>\n'
+        },
+    },
     sitemap: {
         hostname: 'https://fastapi-startkit.github.io'
     },
